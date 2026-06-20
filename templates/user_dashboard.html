@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FileVault — Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#080b14;--surface:#0e1220;--surface2:#131929;--border:#1e2540;--accent:#4f8ef7;--accent2:#7c3aed;--green:#10b981;--orange:#f59e0b;--red:#ef4444;--text:#e2e8f0;--muted:#64748b;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;display:flex}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:20px 0;display:flex;flex-direction:column;flex-shrink:0;position:fixed;height:100vh;z-index:10}
+.sidebar-logo{padding:0 16px 20px;border-bottom:1px solid var(--border)}
+.logo-row{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo-text{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:600}
+.logo-text span{color:var(--accent)}
+.nav{padding:16px 10px;flex:1}
+.nav-label{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:1px;padding:0 8px;margin-bottom:8px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:.15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(79,142,247,.12);color:var(--accent)}
+.nav-item .icon{font-size:15px;width:18px;text-align:center}
+.sidebar-footer{padding:14px 16px;border-top:1px solid var(--border)}
+.user-info{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.avatar{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600}
+.user-role{font-size:11px;color:var(--muted)}
+.logout-btn{width:100%;padding:7px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:7px;color:#fca5a5;font-size:12px;cursor:pointer;font-family:'Inter',sans-serif;transition:.15s}
+.logout-btn:hover{background:rgba(239,68,68,.2)}
+.main{margin-left:220px;flex:1;padding:24px;overflow-y:auto}
+.page-header{margin-bottom:20px}
+.page-header h1{font-size:22px;font-weight:700}
+.page-header p{color:var(--muted);font-size:13px;margin-top:3px}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:16px}
+.card h2{font-size:14px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+/* FOLDER INPUT */
+.folder-input-big{width:100%;padding:14px 16px;background:var(--surface2);border:2px solid var(--border);border-radius:12px;color:var(--text);font-size:14px;font-family:'JetBrains Mono',monospace;outline:none;transition:.2s}
+.folder-input-big:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+.folder-input-big::placeholder{color:var(--muted);font-family:'Inter',sans-serif}
+.path-hint{font-size:11px;color:var(--muted);margin-top:6px}
+/* BUTTONS */
+.btn{padding:10px 18px;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-green{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:#34d399}
+.btn-green:hover{background:rgba(16,185,129,.25)}
+.btn-red{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:#fca5a5}
+.btn-red:hover{background:rgba(239,68,68,.2)}
+.btn-orange{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:#fbbf24}
+.btn-orange:hover{background:rgba(245,158,11,.2)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+/* RESULT BOX */
+.result-box{background:#050810;border:1px solid var(--border);border-radius:10px;padding:18px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:2;white-space:pre-wrap;max-height:400px;overflow-y:auto;margin-top:16px}
+.c-head{color:var(--accent)}
+.c-ok{color:#34d399}
+.c-err{color:#fca5a5}
+.c-muted{color:var(--muted)}
+.c-bold{color:var(--text);font-weight:600}
+.c-icon{color:#fbbf24}
+/* STATS GRID */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:14px}
+.stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+.stat-card .s-icon{font-size:22px;margin-bottom:5px}
+.stat-card .s-name{font-size:11px;color:var(--muted);margin-bottom:3px}
+.stat-card .s-count{font-size:20px;font-weight:700;color:var(--accent)}
+/* MULTI FOLDER */
+.folder-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.folder-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px}
+.folder-item input{flex:1;background:transparent;border:none;color:var(--text);font-size:13px;outline:none;font-family:'JetBrains Mono',monospace}
+.folder-item input::placeholder{color:var(--muted);font-family:'Inter',sans-serif}
+.rm-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;transition:.15s}
+.rm-btn:hover{color:#fca5a5}
+/* WATCHER */
+.watcher-status{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:9px;font-size:13px;font-weight:500;margin-bottom:14px}
+.watcher-status.active{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#34d399}
+.watcher-status.inactive{background:var(--surface2);border:1px solid var(--border);color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot.green{background:#10b981;box-shadow:0 0 6px #10b981;animation:pulse 1.5s infinite}
+.dot.gray{background:var(--muted)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.watcher-log{background:#050810;border:1px solid var(--border);border-radius:10px;padding:14px;max-height:260px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:12px}
+.wlog-item{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)}
+.wlog-item:last-child{border:none}
+/* DUPLICATES */
+.dup-group{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px}
+.dup-group h4{font-size:11px;color:var(--muted);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+.dup-file{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.dup-file:last-child{border:none}
+.badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.badge-keep{background:rgba(16,185,129,.15);color:#34d399}
+.badge-dupe{background:rgba(239,68,68,.1);color:#fca5a5}
+/* TRASH */
+.trash-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.trash-item:last-child{border:none}
+/* HISTORY */
+.history-item{padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;margin-bottom:8px}
+.h-time{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:4px}
+.h-folder{font-size:13px;font-weight:500;margin-bottom:7px;word-break:break-all;color:var(--accent)}
+.h-tags{display:flex;flex-wrap:wrap;gap:5px}
+.h-tag{font-size:11px;padding:2px 9px;background:rgba(79,142,247,.1);color:var(--accent);border-radius:20px}
+/* TOAST */
+.toast-container{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:10px 18px;border-radius:9px;font-size:13px;font-weight:500;animation:slideIn .3s ease;max-width:300px}
+.toast.success{background:#064e3b;border:1px solid #10b981;color:#6ee7b7}
+.toast.error{background:#7f1d1d;border:1px solid var(--red);color:#fca5a5}
+.toast.info{background:#1e3a5f;border:1px solid var(--accent);color:#93c5fd}
+@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+.empty-state{text-align:center;padding:40px;color:var(--muted)}
+.empty-state .e-icon{font-size:40px;margin-bottom:10px}
+.input-row{display:flex;gap:8px}
+.text-input{flex:1;padding:9px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;font-family:'JetBrains Mono',monospace;outline:none;transition:.2s}
+.text-input:focus{border-color:var(--accent)}
+.text-input::placeholder{font-family:'Inter',sans-serif;color:var(--muted)}
+.info-box{background:rgba(79,142,247,.06);border:1px solid rgba(79,142,247,.2);border-radius:9px;padding:12px 16px;font-size:12px;color:#93c5fd;margin-bottom:16px;line-height:1.7}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="toast-container" id="toasts"></div>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-row">
+      <div class="logo-icon">📁</div>
+      <div class="logo-text">File<span>Vault</span></div>
+    </div>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">Tools</div>
+    <button class="nav-item active" onclick="switchTab('organize')"><span class="icon">⚡</span>Organizer</button>
+    <button class="nav-item" onclick="switchTab('multi')"><span class="icon">📦</span>Multi Folder</button>
+    <button class="nav-item" onclick="switchTab('watcher')"><span class="icon">👁</span>Watcher</button>
+    <button class="nav-item" onclick="switchTab('duplicates')"><span class="icon">🔍</span>Duplicates</button>
+    <button class="nav-item" onclick="switchTab('analytics')"><span class="icon">📊</span>Analytics</button>
+    <button class="nav-item" onclick="switchTab('trash')"><span class="icon">🗑</span>Recycle Bin</button>
+    <button class="nav-item" onclick="switchTab('history')"><span class="icon">📋</span>History</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="avatar">{{ username[0].upper() }}</div>
+      <div>
+        <div class="user-name">{{ username }}</div>
+        <div class="user-role">User</div>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="window.location.href='/logout'">Sign Out</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <h1 id="pageTitle">⚡ Organizer</h1>
+    <p id="pageSubtitle">Enter a folder path to organize files by type</p>
+  </div>
+
+  <!-- ── ORGANIZER ── -->
+  <div class="panel active" id="tab-organize">
+    <div class="card">
+      <h2>⚡ Organize a Folder</h2>
+      <div class="info-box">
+        📂 Enter the full path of any folder on your PC.<br>
+        Files will be automatically sorted into subfolders by type (PDF, Photos, Word, etc.)
+      </div>
+      <input type="text" class="folder-input-big" id="organizePath"
+        placeholder="e.g.  C:\Users\ADMiN\Downloads   or   D:\College\Semester5">
+      <div class="path-hint">💡 Tip: Copy path from File Explorer address bar and paste here</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="organizeFolder()">⚡ Organize Now</button>
+        <button class="btn btn-orange" onclick="undoOrganize()">↩ Undo Last</button>
+        <button class="btn btn-green" onclick="browseFolder()">👁 Preview Files</button>
+        <button class="btn btn-green" onclick="downloadAsZip('organizePath')">📥 Download as ZIP</button>
+      </div>
+      <div id="organizeResult"></div>
+      <div id="previewResult"></div>
+    </div>
+  </div>
+
+  <!-- ── MULTI FOLDER ── -->
+  <div class="panel" id="tab-multi">
+    <div class="card">
+      <h2>📦 Multi Folder Organizer</h2>
+      <div class="info-box">
+        Organize multiple folders at once — exactly like the terminal output in your original project!
+      </div>
+      <div class="folder-list" id="folderList">
+        <div class="folder-item">
+          <span>📂</span>
+          <input type="text" placeholder="e.g. C:\Users\ADMiN\Downloads" class="fp-input">
+          <button class="rm-btn" onclick="removeFolder(this)">✕</button>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green" onclick="addFolder()">➕ Add Folder</button>
+        <button class="btn btn-primary" onclick="runMultiOrganize()">⚡ Organize All</button>
+        <button class="btn btn-orange" onclick="undoOrganize()">↩ Undo Last</button>
+      </div>
+      <div id="multiResult"></div>
+    </div>
+  </div>
+
+  <!-- ── WATCHER ── -->
+  <div class="panel" id="tab-watcher">
+    <div class="card">
+      <h2>👁 Auto File Watcher</h2>
+      <div class="info-box">
+        Watch any folder — new files dropped in will be auto-organized instantly!
+      </div>
+      <div class="watcher-status inactive" id="watcherStatus">
+        <div class="dot gray" id="watcherDot"></div>
+        <span id="watcherStatusText">Not watching any folder</span>
+      </div>
+      <div class="input-row" style="margin-bottom:14px">
+        <input type="text" id="watcherFolder" class="text-input" placeholder="Folder path to watch...">
+        <button class="btn btn-green" id="watcherStartBtn" onclick="startWatcher()">▶ Start</button>
+        <button class="btn btn-red" id="watcherStopBtn" onclick="stopWatcher()" style="display:none">⏹ Stop</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.5px">LIVE LOG</span>
+        <button class="btn btn-sm" onclick="clearWatcherLog()" style="background:none;border:1px solid var(--border);color:var(--muted);font-size:11px">Clear</button>
+      </div>
+      <div class="watcher-log" id="watcherLog">
+        <div style="color:var(--muted);text-align:center;padding:20px">Start watching to see activity here...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DUPLICATES ── -->
+  <div class="panel" id="tab-duplicates">
+    <div class="card">
+      <h2>🔍 Duplicate Finder</h2>
+      <div class="input-row" style="margin-bottom:14px">
+        <input type="text" id="dupFolder" class="text-input" placeholder="Folder path to scan for duplicates...">
+        <button class="btn btn-primary" onclick="scanDuplicates()">🔍 Scan</button>
+      </div>
+      <div id="dupResult"></div>
+    </div>
+  </div>
+
+  <!-- ── TRASH ── -->
+  <div class="panel" id="tab-trash">
+    <div class="card">
+      <h2>🗑 Recycle Bin</h2>
+      <div class="btn-row" style="margin-bottom:14px">
+        <button class="btn btn-primary" onclick="loadTrash()">🔄 Refresh</button>
+        <button class="btn btn-red" onclick="emptyTrash()">💥 Empty All</button>
+      </div>
+      <div id="trashList"></div>
+    </div>
+  </div>
+
+  <!-- ── ANALYTICS ── -->
+  <div class="panel" id="tab-analytics">
+    <div class="card">
+      <h2>📊 Folder Analytics</h2>
+      <div class="input-row" style="margin-bottom:14px">
+        <input type="text" id="analyticsFolder" class="text-input" placeholder="Folder path to analyze...">
+        <button class="btn btn-primary" onclick="runAnalytics()">📊 Analyze</button>
+      </div>
+      <div id="analyticsResult"></div>
+    </div>
+  </div>
+
+  <!-- ── HISTORY ── -->
+  <div class="panel" id="tab-history">
+    <div class="card">
+      <h2>📋 Organize History</h2>
+      <button class="btn btn-primary" onclick="loadHistory()" style="margin-bottom:14px">🔄 Refresh</button>
+      <div id="historyList"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const tabMeta = {
+  organize:   {title:'⚡ Organizer',         sub:'Enter a folder path to organize files by type'},
+  multi:      {title:'📦 Multi Folder',       sub:'Organize multiple folders at once'},
+  watcher:    {title:'👁 File Watcher',       sub:'Auto-organize new files as they appear'},
+  duplicates: {title:'🔍 Duplicate Finder',  sub:'Find and remove duplicate files'},
+  analytics:  {title:'📊 Analytics',          sub:'Visual breakdown of your files'},
+  trash:      {title:'🗑 Recycle Bin',        sub:'Restore or permanently delete files'},
+  history:    {title:'📋 History',            sub:'Past organize sessions'},
+};
+const tabOrder = Object.keys(tabMeta);
+
+function switchTab(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item')[tabOrder.indexOf(name)].classList.add('active');
+  document.getElementById('pageTitle').textContent   = tabMeta[name].title;
+  document.getElementById('pageSubtitle').textContent = tabMeta[name].sub;
+  if(name==='trash')   loadTrash();
+  if(name==='history') loadHistory();
+  if(name==='watcher') pollWatcher();
+}
+
+function toast(msg,type='success'){
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;t.textContent=msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+function formatSize(b){
+  if(b<1024)return b+'B';
+  if(b<1048576)return (b/1024).toFixed(1)+'KB';
+  return (b/1048576).toFixed(1)+'MB';
+}
+function getIcon(cat){
+  const m={Photos:'🖼',Videos:'🎬',PDF:'📕',Word:'📝',PowerPoint:'📊',Excel:'📈',Others:'📄',Music:'🎵',Code:'💻',Archives:'🗜'};
+  return m[cat]||'📄';
+}
+
+// ── ORGANIZER ──────────────────────────────────────────────────
+async function organizeFolder(){
+  const folder = document.getElementById('organizePath').value.trim();
+  if(!folder){toast('Please enter a folder path','error');return;}
+  document.getElementById('organizeResult').innerHTML='<p style="color:var(--muted);font-size:13px;margin-top:12px">⏳ Organizing...</p>';
+  document.getElementById('previewResult').innerHTML='';
+  const res  = await fetch('/api/organize_folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const data = await res.json();
+  if(data.success){
+    toast(`⚡ ${data.total} files organized!`);
+    const stats = Object.entries(data.stats);
+    document.getElementById('organizeResult').innerHTML=`
+      <div style="margin-top:4px">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;font-family:'JetBrains Mono',monospace">📂 ${data.folder}</div>
+        <div class="stats-grid">${stats.map(([cat,cnt])=>`
+          <div class="stat-card">
+            <div class="s-icon">${getIcon(cat)}</div>
+            <div class="s-name">${cat}</div>
+            <div class="s-count">${cnt}</div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+  } else {
+    document.getElementById('organizeResult').innerHTML=`<p style="color:#fca5a5;font-size:13px;margin-top:12px">⚠ ${data.error}</p>`;
+    toast(data.error,'error');
+  }
+}
+
+async function undoOrganize(){
+  const res  = await fetch('/api/organize/undo',{method:'POST'});
+  const data = await res.json();
+  toast(data.success?'↩ Undone successfully!':'⚠ Nothing to undo', data.success?'success':'info');
+  if(data.success) document.getElementById('organizeResult').innerHTML='';
+}
+
+async function browseFolder(){
+  const folder = document.getElementById('organizePath').value.trim();
+  if(!folder){toast('Please enter a folder path','error');return;}
+  document.getElementById('previewResult').innerHTML='<p style="color:var(--muted);font-size:13px;margin-top:12px">⏳ Loading...</p>';
+  const res  = await fetch('/api/browse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const data = await res.json();
+  if(data.error){
+    document.getElementById('previewResult').innerHTML=`<p style="color:#fca5a5;font-size:13px;margin-top:12px">⚠ ${data.error}</p>`;
+    return;
+  }
+  if(!data.files.length){
+    document.getElementById('previewResult').innerHTML='<div class="empty-state"><div class="e-icon">📭</div><p>Folder is empty</p></div>';
+    return;
+  }
+  const unorg = data.files.filter(f=>!f.organized);
+  const org   = data.files.filter(f=>f.organized);
+  let html = `<div style="margin-top:16px;font-size:12px;color:var(--muted);margin-bottom:10px">${data.total} files found</div>`;
+  if(unorg.length) html += `
+    <div style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;margin-bottom:8px">📥 NOT ORGANIZED (${unorg.length})</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px">
+      ${unorg.map(f=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)">
+        <span>${f.icon}</span>
+        <span style="flex:1;font-size:13px">${f.name}</span>
+        <span style="font-size:11px;color:var(--muted)">${formatSize(f.size)}</span>
+        <span style="font-size:10px;padding:2px 7px;background:rgba(79,142,247,.1);color:var(--accent);border-radius:20px">${f.category}</span>
+      </div>`).join('')}
+    </div>`;
+  if(org.length) html += `
+    <div style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.5px;margin-bottom:8px">✅ ALREADY ORGANIZED (${org.length})</div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px">
+      ${org.map(f=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)">
+        <span>${f.icon}</span>
+        <span style="flex:1;font-size:13px">${f.name}</span>
+        <span style="font-size:11px;color:var(--muted)">${formatSize(f.size)}</span>
+        <span style="font-size:10px;padding:2px 7px;background:rgba(16,185,129,.1);color:#34d399;border-radius:20px">📁 ${f.folder}</span>
+      </div>`).join('')}
+    </div>`;
+  document.getElementById('previewResult').innerHTML = html;
+}
+
+document.getElementById('organizePath').addEventListener('keydown', e=>{
+  if(e.key==='Enter') organizeFolder();
+});
+
+// ── DOWNLOAD AS ZIP ────────────────────────────────────────────
+async function downloadAsZip(inputId){
+  const folder = document.getElementById(inputId).value.trim();
+  if(!folder){toast('Enter a folder path first','error');return;}
+  downloadZipDirect(folder);
+}
+
+async function downloadZipDirect(folder){
+  toast('📦 Preparing ZIP...','info');
+  try{
+    const res = await fetch('/api/download_zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+    if(!res.ok){
+      const err = await res.json();
+      toast(err.error||'Download failed','error');
+      return;
+    }
+    const blob = await res.blob();
+    const url  = window.URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    const folderName = folder.split(/[\\/]/).pop() || 'files';
+    a.href = url;
+    a.download = `${folderName}_organized.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+    toast('✅ Downloaded!');
+  } catch(e){
+    toast('Download failed','error');
+  }
+}
+
+// ── MULTI FOLDER ───────────────────────────────────────────────
+function addFolder(){
+  const div=document.createElement('div');
+  div.className='folder-item';
+  div.innerHTML=`<span>📂</span><input type="text" placeholder="e.g. C:\\Users\\ADMiN\\Desktop" class="fp-input"><button class="rm-btn" onclick="removeFolder(this)">✕</button>`;
+  document.getElementById('folderList').appendChild(div);
+}
+function removeFolder(btn){
+  const list=document.getElementById('folderList');
+  if(list.children.length>1) btn.closest('.folder-item').remove();
+}
+
+async function runMultiOrganize(){
+  const folders=[...document.querySelectorAll('.fp-input')].map(i=>i.value.trim()).filter(Boolean);
+  if(!folders.length){toast('Add at least one folder path','error');return;}
+  document.getElementById('multiResult').innerHTML=`<div class="result-box"><span class="c-muted">⏳ Processing ${folders.length} folder(s)...</span></div>`;
+  const res  = await fetch('/api/multi_organize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folders})});
+  const data = await res.json();
+  let lines=[];
+  lines.push(`<span class="c-head">──────────────────────────────────────</span>`);
+  lines.push(`<span class="c-head">⚡ Starting — ${data.results.length} folder(s)</span>`);
+  lines.push(`<span class="c-head">──────────────────────────────────────</span>`);
+  const successFolders=[];
+  for(const r of data.results){
+    if(r.error){
+      lines.push(`<span class="c-err">📂 ${r.folder}</span>`);
+      lines.push(`<span class="c-err">   ❌ ${r.error}</span>`);
+    } else if(r.empty||r.total===0){
+      lines.push(`<span class="c-muted">📂 ${r.folder}</span>`);
+      lines.push(`<span class="c-muted">   ℹ No files to organize</span>`);
+    } else {
+      lines.push(`<span class="c-ok">📂 ${r.folder}</span>`);
+      lines.push(`<span class="c-ok">   ✅ ${r.total} file(s) organized</span>`);
+      for(const [cat,cnt] of Object.entries(r.stats)){
+        lines.push(`<span class="c-muted">      ${getIcon(cat)} ${cat}: ${cnt}</span>`);
+      }
+      successFolders.push(r.folder);
+    }
+  }
+  lines.push(`<span class="c-head">──────────────────────────────────────</span>`);
+  lines.push(`<span class="c-bold">🎉 Done! Total: ${data.grand_total} files organized</span>`);
+  document.getElementById('multiResult').innerHTML=`<div class="result-box">${lines.join('\n')}</div>`;
+
+  if(successFolders.length){
+    const dlButtons = successFolders.map(f=>`
+      <button class="btn btn-green btn-sm" onclick="downloadZipDirect('${f.replace(/\\/g,'\\\\')}')">📥 Download ${f.split(/[\\/]/).pop()}.zip</button>`).join('');
+    document.getElementById('multiResult').innerHTML += `<div class="btn-row">${dlButtons}</div>`;
+  }
+  toast(`🎉 ${data.grand_total} files organized!`);
+}
+
+// ── WATCHER ────────────────────────────────────────────────────
+let watcherInterval=null;
+async function startWatcher(){
+  const folder=document.getElementById('watcherFolder').value.trim();
+  if(!folder){toast('Enter a folder path','error');return;}
+  const res=await fetch('/api/watcher/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const data=await res.json();
+  if(data.success){
+    toast(`👁 Watching: ${folder}`,'info');
+    setWatcherUI(true,folder);
+    watcherInterval=setInterval(pollWatcher,2000);
+  } else toast(data.error,'error');
+}
+async function stopWatcher(){
+  clearInterval(watcherInterval);
+  await fetch('/api/watcher/stop',{method:'POST'});
+  setWatcherUI(false,'');
+  toast('⏹ Stopped','info');
+}
+async function pollWatcher(){
+  const res=await fetch('/api/watcher/status');
+  const data=await res.json();
+  if(!data.active){clearInterval(watcherInterval);setWatcherUI(false,'');return;}
+  const log=document.getElementById('watcherLog');
+  if(!data.logs.length){
+    log.innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">👁 Watching... drop files into the folder</div>';
+    return;
+  }
+  log.innerHTML=[...data.logs].reverse().map(l=>`
+    <div class="wlog-item">
+      <span style="color:var(--muted)">${l.time}</span>
+      <span style="flex:1">📄 ${l.file}</span>
+      <span style="color:#34d399">${l.organized_to?'→ 📁 '+l.organized_to:l.error?'❌ err':''}</span>
+    </div>`).join('');
+}
+function setWatcherUI(active,folder){
+  const s=document.getElementById('watcherStatus'),d=document.getElementById('watcherDot'),t=document.getElementById('watcherStatusText');
+  const sb=document.getElementById('watcherStartBtn'),pb=document.getElementById('watcherStopBtn');
+  if(active){s.className='watcher-status active';d.className='dot green';t.textContent='Watching: '+folder;sb.style.display='none';pb.style.display='flex';}
+  else{s.className='watcher-status inactive';d.className='dot gray';t.textContent='Not watching any folder';sb.style.display='flex';pb.style.display='none';document.getElementById('watcherLog').innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">Start watching to see activity here...</div>';}
+}
+async function clearWatcherLog(){
+  await fetch('/api/watcher/clear',{method:'POST'});
+  document.getElementById('watcherLog').innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">Log cleared.</div>';
+}
+
+// ── DUPLICATES ─────────────────────────────────────────────────
+async function scanDuplicates(){
+  const folder=document.getElementById('dupFolder').value.trim();
+  if(!folder){toast('Enter a folder path','error');return;}
+  document.getElementById('dupResult').innerHTML='<p style="color:var(--muted);font-size:13px;margin-top:10px">⏳ Scanning...</p>';
+  const res=await fetch('/api/duplicates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const data=await res.json();
+  if(data.error){toast(data.error,'error');return;}
+  if(!data.groups.length){
+    document.getElementById('dupResult').innerHTML='<div class="empty-state"><div class="e-icon">✅</div><p>No duplicates found!</p></div>';return;
+  }
+  toast(`🔍 Found ${data.count} group(s)`,'info');
+  document.getElementById('dupResult').innerHTML=data.groups.map((g,i)=>`
+    <div class="dup-group">
+      <h4>GROUP ${i+1} · ${g.files.length} files · hash: ${g.hash.slice(0,8)}…</h4>
+      ${g.files.map((f,j)=>`
+        <div class="dup-file">
+          <div><div style="font-size:13px;font-weight:500">${f.name}</div><div style="font-size:11px;color:var(--muted)">${formatSize(f.size)}</div></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="badge ${j===0?'badge-keep':'badge-dupe'}">${j===0?'KEEP':'DUPE'}</span>
+            ${j>0?`<button class="btn btn-red btn-sm" onclick="trashDup('${f.path.replace(/\\/g,'/')}')">🗑 Trash</button>`:''}
+          </div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+async function trashDup(path){
+  const res=await fetch('/api/duplicates/trash',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})});
+  if((await res.json()).success){toast('🗑 Trashed');document.getElementById('dupFolder').dispatchEvent(new Event('change'));}
+}
+
+// ── TRASH ──────────────────────────────────────────────────────
+async function loadTrash(){
+  const res=await fetch('/api/trash');
+  const data=await res.json();
+  const el=document.getElementById('trashList');
+  if(!data.items.length){el.innerHTML='<div class="empty-state"><div class="e-icon">🗑</div><p>Trash is empty</p></div>';return;}
+  el.innerHTML=`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px">
+    ${data.items.map(item=>`
+      <div class="trash-item">
+        <div><div style="font-size:13px;font-weight:500">${item.original.split(/[\\/]/).pop()}</div><div style="font-size:11px;color:var(--muted)">${item.deleted_at}</div></div>
+        <div style="display:flex;gap:7px">
+          <button class="btn btn-green btn-sm" onclick="restoreFile('${item.trash_name}')">♻ Restore</button>
+          <button class="btn btn-red btn-sm" onclick="permDelete('${item.trash_name}')">✕ Delete</button>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+async function restoreFile(name){const data=await(await fetch('/api/trash/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trash_name:name})})).json();if(data.success){toast('♻ Restored!');loadTrash();}else toast('Error','error');}
+async function permDelete(name){if(!confirm('Permanently delete?'))return;await fetch('/api/trash/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trash_name:name})});toast('Deleted','info');loadTrash();}
+async function emptyTrash(){if(!confirm('Delete ALL trash?'))return;await fetch('/api/trash/empty',{method:'POST'});toast('💥 Emptied','info');loadTrash();}
+
+// ── HISTORY ────────────────────────────────────────────────────
+async function loadHistory(){
+  const res=await fetch('/api/history');
+  const data=await res.json();
+  const el=document.getElementById('historyList');
+  if(!data.history.length){el.innerHTML='<div class="empty-state"><div class="e-icon">📋</div><p>No history yet</p></div>';return;}
+  el.innerHTML=data.history.map(h=>`
+    <div class="history-item">
+      <div class="h-time">${h.timestamp}</div>
+      <div class="h-folder">📂 ${h.folder}</div>
+      <div class="h-tags">
+        ${Object.entries(h.stats||{}).map(([cat,cnt])=>`<span class="h-tag">${getIcon(cat)} ${cat}: ${cnt}</span>`).join('')}
+        <span class="h-tag" style="background:rgba(124,58,237,.15);color:#a78bfa">Total: ${h.total}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── ANALYTICS ──────────────────────────────────────────────────
+let pieChartInstance=null, barChartInstance=null;
+const CHART_COLORS=['#4f8ef7','#7c3aed','#10b981','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16'];
+
+async function runAnalytics(){
+  const folder=document.getElementById('analyticsFolder').value.trim();
+  if(!folder){toast('Enter a folder path','error');return;}
+  document.getElementById('analyticsResult').innerHTML='<p style="color:var(--muted);font-size:13px;margin-top:10px">⏳ Analyzing...</p>';
+
+  const res  = await fetch('/api/analytics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+  const data = await res.json();
+  if(data.error){toast(data.error,'error');document.getElementById('analyticsResult').innerHTML=`<p style="color:#fca5a5;font-size:13px;margin-top:10px">⚠ ${data.error}</p>`;return;}
+
+  if(data.total_files===0){
+    document.getElementById('analyticsResult').innerHTML='<div class="empty-state"><div class="e-icon">📭</div><p>No files found in this folder</p></div>';
+    return;
+  }
+
+  document.getElementById('analyticsResult').innerHTML=`
+    <div class="stats-grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-top:16px">
+      <div class="stat-card"><div class="s-icon">📁</div><div class="s-name">Total Files</div><div class="s-count">${data.total_files}</div></div>
+      <div class="stat-card"><div class="s-icon">💾</div><div class="s-name">Total Size</div><div class="s-count" style="font-size:16px">${formatSize(data.total_size)}</div></div>
+      <div class="stat-card"><div class="s-icon">🗂</div><div class="s-name">Categories</div><div class="s-count">${Object.keys(data.category_counts).length}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px">
+        <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px">FILE TYPE BREAKDOWN</div>
+        <canvas id="pieChart" height="220"></canvas>
+      </div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px">
+        <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px">STORAGE BY CATEGORY</div>
+        <canvas id="barChart" height="220"></canvas>
+      </div>
+    </div>
+    <div style="margin-top:18px">
+      <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px">🏆 LARGEST FILES</div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px">
+        ${data.largest_files.map(f=>`
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+            <span>${getIcon(f.category)} ${f.name}</span>
+            <span style="color:var(--accent);font-family:'JetBrains Mono',monospace">${formatSize(f.size)}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  drawCharts(data.category_counts, data.category_sizes);
+}
+
+function drawCharts(counts, sizes){
+  if(pieChartInstance) pieChartInstance.destroy();
+  if(barChartInstance) barChartInstance.destroy();
+
+  const labels = Object.keys(counts);
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+  pieChartInstance = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: labels.map(l=>getIcon(l)+' '+l),
+      datasets: [{ data: Object.values(counts), backgroundColor: CHART_COLORS, borderWidth: 0 }]
+    },
+    options: {
+      plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: {size: 11}, padding: 10 } } },
+      maintainAspectRatio: true
+    }
+  });
+
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  barChartInstance = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(sizes).map(l=>getIcon(l)+' '+l),
+      datasets: [{ data: Object.values(sizes).map(v=>(v/1024).toFixed(1)), backgroundColor: '#4f8ef7', borderRadius: 6 }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { color: '#64748b', font: {size:10} }, grid: { color: '#1e2540' }, title:{display:true,text:'KB',color:'#64748b'} },
+        x: { ticks: { color: '#94a3b8', font: {size:10} }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+</script>
+</body>
+</html>

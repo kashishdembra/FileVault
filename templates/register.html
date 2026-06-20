@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FileVault — Register</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#080b14;--surface:#0e1220;--border:#1e2540;--accent:#4f8ef7;--accent2:#7c3aed;--text:#e2e8f0;--muted:#64748b;--green:#10b981;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .bg-grid{position:fixed;inset:0;background-image:linear-gradient(rgba(79,142,247,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+  .glow{position:fixed;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.08) 0%,transparent 70%);top:-100px;right:-100px;pointer-events:none}
+  .glow2{position:fixed;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(79,142,247,.06) 0%,transparent 70%);bottom:-100px;left:-100px;pointer-events:none}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:420px;position:relative;z-index:1}
+  .logo{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+  .logo-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--accent2),var(--accent));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+  .logo-text{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600}
+  .logo-text span{color:var(--accent)}
+  h1{font-size:26px;font-weight:700;margin-bottom:6px}
+  .subtitle{color:var(--muted);font-size:14px;margin-bottom:32px}
+  .field{margin-bottom:18px}
+  label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:8px;letter-spacing:.3px}
+  input{width:100%;padding:12px 16px;background:#13182a;border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:.2s}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.1)}
+  input.valid{border-color:var(--green)}
+  input.invalid{border-color:#ef4444}
+  .hint-text{font-size:11px;color:var(--muted);margin-top:5px}
+  .btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent2),var(--accent));border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:.2s;margin-top:8px}
+  .btn:hover{opacity:.9;transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:16px;display:none}
+  .msg.error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5}
+  .msg.success{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7}
+  .login-link{text-align:center;margin-top:24px;font-size:14px;color:var(--muted)}
+  .login-link a{color:var(--accent);text-decoration:none;font-weight:600}
+  .login-link a:hover{text-decoration:underline}
+  .strength-bar{height:4px;border-radius:2px;background:var(--border);margin-top:8px;overflow:hidden}
+  .strength-fill{height:100%;border-radius:2px;width:0%;transition:width .3s,background .3s}
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="glow"></div>
+<div class="glow2"></div>
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon">✨</div>
+    <div class="logo-text">File<span>Vault</span></div>
+  </div>
+  <h1>Create account</h1>
+  <p class="subtitle">Join FileVault and start managing your files</p>
+
+  <div class="field">
+    <label>USERNAME</label>
+    <input type="text" id="username" placeholder="Choose a username" oninput="validateUsername(this)" autocomplete="username">
+    <div class="hint-text" id="usernameHint">Min 3 characters, letters and numbers only</div>
+  </div>
+
+  <div class="field">
+    <label>PASSWORD</label>
+    <input type="password" id="password" placeholder="Create a password" oninput="checkStrength(this.value)">
+    <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+    <div class="hint-text" id="strengthLabel">Min 6 characters</div>
+  </div>
+
+  <div class="field">
+    <label>CONFIRM PASSWORD</label>
+    <input type="password" id="confirm" placeholder="Repeat your password" oninput="validateConfirm(this)">
+    <div class="hint-text" id="confirmHint"></div>
+  </div>
+
+  <button class="btn" id="submitBtn" onclick="doRegister()">Create Account →</button>
+  <div class="msg error" id="errMsg"></div>
+  <div class="msg success" id="successMsg"></div>
+
+  <div class="login-link">Already have an account? <a href="/login">Sign in</a></div>
+</div>
+
+<script>
+function validateUsername(input){
+  const val = input.value.trim();
+  const hint = document.getElementById('usernameHint');
+  if(val.length === 0){ input.className=''; hint.textContent='Min 3 characters'; hint.style.color=''; return; }
+  if(val.length < 3){ input.className='invalid'; hint.textContent='Too short'; hint.style.color='#fca5a5'; return; }
+  if(!/^[a-zA-Z0-9_]+$/.test(val)){ input.className='invalid'; hint.textContent='Only letters, numbers, underscore'; hint.style.color='#fca5a5'; return; }
+  input.className='valid'; hint.textContent='✓ Looks good'; hint.style.color='#34d399';
+}
+
+function checkStrength(val){
+  const fill = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  if(!val){ fill.style.width='0%'; label.textContent='Min 6 characters'; label.style.color=''; return; }
+  let score = 0;
+  if(val.length >= 6) score++;
+  if(val.length >= 10) score++;
+  if(/[A-Z]/.test(val)) score++;
+  if(/[0-9]/.test(val)) score++;
+  if(/[^a-zA-Z0-9]/.test(val)) score++;
+  const configs = [
+    {w:'20%',bg:'#ef4444',txt:'Weak'},
+    {w:'40%',bg:'#f59e0b',txt:'Fair'},
+    {w:'60%',bg:'#f59e0b',txt:'Good'},
+    {w:'80%',bg:'#10b981',txt:'Strong'},
+    {w:'100%',bg:'#10b981',txt:'Very Strong'}
+  ];
+  const c = configs[Math.min(score-1,4)];
+  fill.style.width=c.w; fill.style.background=c.bg;
+  label.textContent=c.txt; label.style.color=c.bg;
+}
+
+function validateConfirm(input){
+  const pass = document.getElementById('password').value;
+  const hint = document.getElementById('confirmHint');
+  if(!input.value){ input.className=''; hint.textContent=''; return; }
+  if(input.value === pass){ input.className='valid'; hint.textContent='✓ Passwords match'; hint.style.color='#34d399'; }
+  else { input.className='invalid'; hint.textContent='Passwords do not match'; hint.style.color='#fca5a5'; }
+}
+
+async function doRegister(){
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const confirm  = document.getElementById('confirm').value;
+  hideMsg();
+  if(!username||!password||!confirm){ showErr('Please fill in all fields'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Creating account...';
+
+  try{
+    const res = await fetch('/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,confirm})});
+    const data = await res.json();
+    if(data.success){
+      showSuccess('✅ Account created! Redirecting to login...');
+      setTimeout(()=>window.location.href='/login', 1800);
+    } else {
+      showErr(data.error||'Registration failed');
+      btn.disabled=false; btn.innerHTML='Create Account →';
+    }
+  } catch(e){
+    showErr('Connection error');
+    btn.disabled=false; btn.innerHTML='Create Account →';
+  }
+}
+
+function showErr(msg){ const e=document.getElementById('errMsg'); e.textContent=msg; e.style.display='block'; }
+function showSuccess(msg){ const e=document.getElementById('successMsg'); e.textContent=msg; e.style.display='block'; }
+function hideMsg(){ document.getElementById('errMsg').style.display='none'; document.getElementById('successMsg').style.display='none'; }
+
+document.addEventListener('keydown', e=>{ if(e.key==='Enter') doRegister(); });
+</script>
+</body>
+</html>
