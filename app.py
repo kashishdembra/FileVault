@@ -90,10 +90,10 @@ def delete_user_db(username):
         _save_json(USERS_FILE, users)
 
 def init_admin():
-    if not get_user("admin"):
-        save_user("admin", {
-            "username": "admin",
-            "password": generate_password_hash("admin123"),
+    if not get_user("filevaulter"):
+        save_user("filevaulter", {
+            "username": "filevaulter",
+            "password": generate_password_hash("filevaulter33"),
             "role": "admin",
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         })
